@@ -10,7 +10,7 @@ wasm-opt \
 	--rse \
 	--signature-pruning \
 	--strip-debug \
-	--enable-bulk-memory \
+	--disable-bulk-memory \
 	--strip \
 	-Oz \
 	"$1" \

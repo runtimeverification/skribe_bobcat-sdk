@@ -3,7 +3,7 @@ pragma solidity 0.8.20;
 
 import {Test} from "forge-std/Test.sol";
 
-import {IArbFoundry} from "./IArbFoundry.sol";
+import {StylusDeployer} from "./StylusDeployer.sol";
 
 import {IBozo} from "../src/IBozo.sol";
 
@@ -47,9 +47,12 @@ contract ERC20 {
     }
 }
 
+error Unexpected(uint256 expected, uint256 got);
+
 contract Bozo is Test {
-    address alex = 0x6221A9c005F6e47EB398fD867784CacfDcFFF4E7;
-    address erik = 0xdd50872400Fb1dA43FFfA87Be38b85AA79DFa0ae;
+    IBozo bozo;
+    address alex;
+    address erik;
 
     event Transfer(
         address indexed sender,
@@ -57,8 +60,16 @@ contract Bozo is Test {
         uint256 amount
     );
 
+    function setUp() external {
+        StylusDeployer deployer = new StylusDeployer();
+        bozo = IBozo(deployer.deployWasm("bozo.wasm"));
+
+        alex = 0x6221A9c005F6e47EB398fD867784CacfDcFFF4E7;
+        erik = 0xdd50872400Fb1dA43FFfA87Be38b85AA79DFa0ae;
+    }
+
     function createGame(uint256 alexBal, uint256 erikBal) internal returns (IBozo a, ERC20 token) {
-        a = IBozo(IArbFoundry(address(vm)).deployStylusCode("bozo.wasm"));
+        a = bozo;
         token = new ERC20();
         token.transfer(alex, alexBal);
         token.transfer(erik, erikBal);
@@ -88,13 +99,10 @@ contract Bozo is Test {
         vm.warp(405910536);
         vm.prank(alex);
         a.distributeRewards(0, alex, 123);
-        vm.assumeNoRevert();
+        // vm.assumeNoRevert();
         uint256 exp = pool - ((pool * 5) / 100);
-        vm.assertApproxEqAbsDecimal(
-            exp,
-            token.balanceOf(alex) + token.balanceOf(erik),
-            1000,
-            6
-        );
+        uint256 totalBalance = token.balanceOf(alex) + token.balanceOf(erik);
+        uint256 diff = exp >= totalBalance ? exp - totalBalance : totalBalance - exp;
+        assert(diff <= 1000);
     }
 }
